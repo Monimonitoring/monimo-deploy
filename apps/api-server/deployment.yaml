@@ -68,6 +68,8 @@ spec:
               value: http://collector:18081
             - name: MONIMO_NOTIFIER_MANAGEMENT_URL
               value: http://notifier:18084
+            - name: MONIMO_INGESTER_MANAGEMENT_URL
+              value: http://ingester:18082
             - name: MONIMO_INTERNAL_TOKEN
               valueFrom:
                 secretKeyRef: { name: monimo-tokens, key: MONIMO_INTERNAL_TOKEN }
