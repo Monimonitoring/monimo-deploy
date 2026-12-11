@@ -1,10 +1,38 @@
-# EKS 저장소 셋 : 자리만 잡아 뒀다 (4~6단계에서 채운다)
-#   - storageClass : EBS gp3 · reclaimPolicy Retain (ADR #62 F)
-#   - nodeSelector : 데이터 온디맨드 노드 한 AZ (ADR #62 B)
-#   - 볼륨 크기 : base 값 (ClickHouse 50Gi). Kafka · PG 출발값은 그때 정한다
+# EKS 저장소 셋 (Kafka · ClickHouse · PostgreSQL). base 와 다른 것 둘뿐이다
+#   ① storageClassName : eks/storageclass.yaml 의 `ebs-gp3-retain` (gp3 · Retain · WaitForFirstConsumer, ADR #62 ⑥)
+#      base 는 이 줄이 없다 = 클러스터 기본값. 로컬은 그게 hostpath 라 비워 두는 쪽이 맞고, EKS 는 기본값이 gp2 + Delete 라 박아야 한다
+#   ② nodeSelector : 데이터 온디맨드 노드 한 AZ (ADR #62 ②, eks/cluster.yaml 의 노드 그룹 `data`)
+#      앱 Spot 노드에 떠서 회수되면 EBS 를 같은 AZ 노드가 다시 받을 때까지 멈춘다
+# 볼륨 크기는 base 값 그대로 쓴다 (Kafka 10Gi · ClickHouse 50Gi · PostgreSQL 5Gi = 월 약 $5.9)
+# PostgreSQL 은 ADR #62 가 RDS 로 정했지만 당장은 클러스터 안 StatefulSet 으로 간다 (eks/cluster.yaml 머리 주석 ③)
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../../infra/kafka
   - ../../../infra/clickhouse
   - ../../../infra/postgres
+patches:
+  - target: { kind: StatefulSet, name: kafka }
+    patch: |-
+      - op: add
+        path: /spec/volumeClaimTemplates/0/spec/storageClassName
+        value: ebs-gp3-retain
+      - op: add
+        path: /spec/template/spec/nodeSelector
+        value: { monimo.io/workload: data }
+  - target: { kind: StatefulSet, name: clickhouse }
+    patch: |-
+      - op: add
+        path: /spec/volumeClaimTemplates/0/spec/storageClassName
+        value: ebs-gp3-retain
+      - op: add
+        path: /spec/template/spec/nodeSelector
+        value: { monimo.io/workload: data }
+  - target: { kind: StatefulSet, name: postgres }
+    patch: |-
+      - op: add
+        path: /spec/volumeClaimTemplates/0/spec/storageClassName
+        value: ebs-gp3-retain
+      - op: add
+        path: /spec/template/spec/nodeSelector
+        value: { monimo.io/workload: data }

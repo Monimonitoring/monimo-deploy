@@ -1,0 +1,23 @@
+# 쇼핑몰 게이트웨이가 여는 길만 (shop gateway OrderController : /api/orders · /api/orders/** · /api/stock/**)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: shop-gateway
+  namespace: shop
+spec:
+  ingressClassName: traefik
+  rules:
+    - http:
+        paths:
+          - path: /api/orders
+            pathType: Prefix
+            backend:
+              service:
+                name: gateway
+                port: { number: 8090 }
+          - path: /api/stock
+            pathType: Prefix
+            backend:
+              service:
+                name: gateway
+                port: { number: 8090 }

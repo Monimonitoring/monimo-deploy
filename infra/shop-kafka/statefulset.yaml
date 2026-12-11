@@ -1,0 +1,92 @@
+# 쇼핑몰 Kafka 한 대 (KRaft). 주문 완료 알림 통로 (shop.order.completed). 설정은 monimo-shop docker-compose.dev.yml 의 shop-kafka 를 옮겼다
+# backend Kafka(data 네임스페이스)와 **따로 둔다** : 수집 파이프라인의 통로에 감시 대상 앱이 끼지 않게 (compose 와 같은 이유)
+# 에이전트를 붙이지 않는다 (미들웨어)
+# infra/kafka 와 같은 점 : EXTERNAL 리스너 없음 · 광고 주소는 파드 고정 주소 · KAFKA_LOG_DIRS 를 한 칸 아래로 (EBS lost+found)
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: shop-kafka
+  labels:
+    app.kubernetes.io/name: shop-kafka
+    app.kubernetes.io/part-of: monimo-shop-infra
+spec:
+  serviceName: shop-kafka
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: shop-kafka
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: shop-kafka
+        app.kubernetes.io/part-of: monimo-shop-infra
+    spec:
+      # 끄지 않으면 Service 이름(shop-kafka)으로 SHOP_KAFKA_PORT=tcp://... 같은 환경변수가 들어간다 (infra/kafka 와 같은 함정)
+      enableServiceLinks: false
+      securityContext:
+        fsGroup: 1000          # 이미지 사용자 appuser(1000)가 볼륨에 쓸 수 있게
+      containers:
+        - name: kafka
+          image: apache/kafka:3.9.2
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: internal
+              containerPort: 29092
+            - name: controller
+              containerPort: 9093
+          env:
+            - name: KAFKA_NODE_ID
+              value: "1"
+            - name: KAFKA_PROCESS_ROLES
+              value: broker,controller
+            - name: KAFKA_CONTROLLER_QUORUM_VOTERS
+              value: 1@localhost:9093
+            - name: KAFKA_LISTENERS
+              value: INTERNAL://:29092,CONTROLLER://:9093
+            - name: KAFKA_ADVERTISED_LISTENERS
+              value: INTERNAL://shop-kafka-0.shop-kafka.shop.svc.cluster.local:29092
+            - name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP
+              value: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+            - name: KAFKA_INTER_BROKER_LISTENER_NAME
+              value: INTERNAL
+            - name: KAFKA_CONTROLLER_LISTENER_NAMES
+              value: CONTROLLER
+            - name: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR
+              value: "1"
+            - name: KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR
+              value: "1"
+            - name: KAFKA_TRANSACTION_STATE_LOG_MIN_ISR
+              value: "1"
+            - name: KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS
+              value: "0"
+            # 토픽은 shop-kafka-init 이 만든다
+            - name: KAFKA_AUTO_CREATE_TOPICS_ENABLE
+              value: "false"
+            - name: KAFKA_LOG_DIRS
+              value: /var/lib/kafka/data/logs
+            # 기본 힙이 1GiB 라 데이터 노드에서 limits 를 넘는다. 토픽 하나 · 트래픽 작음
+            - name: KAFKA_HEAP_OPTS
+              value: -Xms256m -Xmx256m
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:29092 --list > /dev/null"]
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 15
+            failureThreshold: 30
+          resources:
+            requests: { cpu: 100m, memory: 512Mi }
+            limits: { memory: 768Mi }
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/kafka/data
+  volumeClaimTemplates:
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 5Gi

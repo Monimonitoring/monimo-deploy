@@ -1,0 +1,80 @@
+# 쇼핑몰 order. 주문. MySQL · 재고 · 결제를 부르고 주문 완료를 Kafka 에 알린다. 상태가 없어 Deployment. 환경변수는 monimo-shop docker-compose.dev.yml 의 order 을 옮기고 주소만 바꿨다
+# 포트 8091 (업무 + /actuator/health). 에이전트는 이미지에 들어 있고(Dockerfile) 여기서는 보낼 곳 · 이름표 · 토큰만 준다 (mTLS 끔)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order
+  labels:
+    app.kubernetes.io/name: order
+    app.kubernetes.io/part-of: monimo-shop
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: order
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: order
+        app.kubernetes.io/part-of: monimo-shop
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: order
+          # base 이름은 일부러 어디서도 못 받는 주소다 (apps/collector 와 같다). overlay 의 images 줄이 ECR 주소로 바꾼다
+          image: monimo-local.invalid/shop-order
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8091
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef: { fieldPath: metadata.name }
+            # 힙을 limits 에 맞춘다 (JVM 기본은 25%). 에이전트 · 메타스페이스 몫을 남기려 60%
+            - name: JAVA_TOOL_OPTIONS
+              value: -XX:MaxRAMPercentage=60
+            # 에이전트가 보낼 곳. agent.properties 의 http://collector:4317 은 이 네임스페이스에 없는 이름이라 덮는다
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://collector.apm.svc.cluster.local:4317
+            # 이름표는 파드 이름 그대로 (monimo-shop #30). 환경변수는 agent.properties 의 같은 키를 통째로 덮으므로 deployment.environment.name 도 같이 적는다
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: service.instance.id=$(POD_NAME),deployment.environment.name=eks
+            # 스레드 덤프 Extension 이 명령을 받으러 가는 Collector HTTP 주소 (기본 http://collector:8081 은 여기 없는 이름)
+            - name: OTEL_MONIMO_COLLECTOR_URL
+              value: http://collector.apm.svc.cluster.local:8081
+            - name: OTEL_MONIMO_AGENT_TOKEN
+              valueFrom:
+                secretKeyRef: { name: monimo-tokens, key: MONIMO_AGENT_TOKEN }
+            - name: MYSQL_DATABASE
+              value: shop
+            - name: MYSQL_USER
+              valueFrom:
+                secretKeyRef: { name: shop-db, key: MYSQL_USER }
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: shop-db, key: MYSQL_PASSWORD }
+            # INVENTORY_BASE_URL · PAYMENT_BASE_URL · MYSQL_HOST 는 이미지 기본값이라 적지 않는다 (Service 이름이 같다)
+            - name: MYSQL_PORT
+              value: "3306"
+            # order → payment · inventory 를 Service map 에서 우리 서비스로 잇는다. pg-stub · Redis · MySQL · Kafka 는 일부러 뺀다
+            - name: OTEL_INSTRUMENTATION_COMMON_PEER_SERVICE_MAPPING
+              value: payment=shop-payment,inventory=shop-inventory
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: shop-kafka:29092
+            - name: SHOP_ORDER_COMPLETED_TOPIC
+              value: shop.order.completed
+          # 기동이 30초 안팎(에이전트가 계측 코드를 심는다)이라 startup 이 끝나야 liveness 를 본다
+          startupProbe:
+            httpGet: { path: /actuator/health, port: http }
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet: { path: /actuator/health, port: http }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /actuator/health, port: http }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 768Mi }

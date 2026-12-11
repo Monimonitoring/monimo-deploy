@@ -4,6 +4,10 @@
 #   - SPRING_PROFILES_ACTIVE · 샘플링 비율 : 5~7단계 (운영 shop 1% · monimo 50%, docs/plan.md)
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+# 바깥(NLB · Vercel)에 열기 전 api-server 의 local 기본값을 덮는다 (api-server-public.yaml 머리 주석)
+# 이 줄은 아래 images 와 떨어뜨려 둔다 : images 는 CI 봇이 머지마다 다시 쓴다
+patches:
+- path: api-server-public.yaml
 resources:
 - ../../../apps/collector
 - ../../../apps/ingester

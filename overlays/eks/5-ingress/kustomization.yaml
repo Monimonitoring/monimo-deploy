@@ -1,0 +1,11 @@
+# EKS 들어오는 문 : Traefik + NLB 와 바깥에 여는 길 둘
+#   /api/v1/*                    → apm/api-server:8080   (화면 · Watchdog 신선도 · 자기 점검. 내부 문은 X-Internal-Token 으로 닫혀 있다)
+#   /api/orders* · /api/stock/*  → shop/gateway:8090     (손님 주문 · Watchdog 카나리 주문)
+# 쓰는 곳 : web vercel.json 의 rewrite 목적지 · Watchdog terraform.tfvars 의 두 주소 (eks/README.md 6절)
+# 순서 : 3-apps · 4-shop 다음. 먼저 올려도 고장은 아니다 (뒤가 없으면 Traefik 이 503)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../infra/traefik
+  - api-server-ingress.yaml
+  - shop-ingress.yaml

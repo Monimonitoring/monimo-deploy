@@ -1,0 +1,15 @@
+# Headless Service. 이름 mysql : 쇼핑몰 이미지 기본값(MYSQL_HOST=mysql)과 같다
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+  labels:
+    app.kubernetes.io/name: mysql
+    app.kubernetes.io/part-of: monimo-shop-infra
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: mysql
+  ports:
+    - name: mysql
+      port: 3306
