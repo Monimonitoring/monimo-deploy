@@ -1,0 +1,15 @@
+# 이름 pg-stub : payment 이미지 기본값(PG_BASE_URL=http://pg-stub:8080)과 같다
+apiVersion: v1
+kind: Service
+metadata:
+  name: pg-stub
+  labels:
+    app.kubernetes.io/name: pg-stub
+    app.kubernetes.io/part-of: monimo-shop
+spec:
+  selector:
+    app.kubernetes.io/name: pg-stub
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

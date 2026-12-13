@@ -1,0 +1,38 @@
+# 쇼핑몰 Redis. 재고 조회 캐시라 데이터를 남기지 않는다 (잃어도 MySQL 에서 다시 채운다) : 볼륨 없는 Deployment
+# 7.2 는 BSD 라이선스의 마지막 줄 (compose 와 같은 이유)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  labels:
+    app.kubernetes.io/name: redis
+    app.kubernetes.io/part-of: monimo-shop-infra
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: redis
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: redis
+        app.kubernetes.io/part-of: monimo-shop-infra
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: redis
+          image: redis:7.2
+          imagePullPolicy: IfNotPresent
+          # 디스크에 안 쓴다 (캐시)
+          args: ["--save", "", "--appendonly", "no"]
+          ports:
+            - name: redis
+              containerPort: 6379
+          readinessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            periodSeconds: 5
+            timeoutSeconds: 5
+          resources:
+            requests: { cpu: 25m, memory: 32Mi }
+            limits: { memory: 128Mi }

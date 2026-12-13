@@ -1,0 +1,42 @@
+# 쇼핑몰 토픽 만들기 (한 번 돌고 끝나는 Job). shop.order.completed 하나, 파티션 1 · 복제 1 (compose 의 shop-kafka-init 과 같다)
+# 이미 있으면 --if-not-exists 라 다시 돌려도 안전하다
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: shop-kafka-init
+  # ArgoCD PreSync hook (infra/kafka-init 과 같다). kubectl apply 는 이 주석을 무시한다
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+  labels:
+    app.kubernetes.io/name: shop-kafka-init
+    app.kubernetes.io/part-of: monimo-shop-init
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: shop-kafka-init
+        app.kubernetes.io/part-of: monimo-shop-init
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: shop-kafka-init
+          image: apache/kafka:3.9.2
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/bash", "-c"]
+          args:
+            - |
+              set -e
+              B=shop-kafka-0.shop-kafka.shop.svc.cluster.local:29092
+              for i in $(seq 1 60); do
+                /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server $B > /dev/null 2>&1 && break
+                sleep 2
+              done
+              /opt/kafka/bin/kafka-topics.sh --bootstrap-server $B --create --if-not-exists --topic shop.order.completed --partitions 1 --replication-factor 1
+              /opt/kafka/bin/kafka-topics.sh --bootstrap-server $B --list
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 384Mi }

@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: traefik
+  labels:
+    app.kubernetes.io/name: traefik
+    app.kubernetes.io/part-of: monimo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: traefik
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: traefik
+        app.kubernetes.io/part-of: monimo
+    spec:
+      serviceAccountName: traefik
+      containers:
+        - name: traefik
+          # 공식 이미지가 arm64 를 준다 (2026-12-12 docker manifest inspect)
+          image: traefik:v3.3.4
+          args:
+            - --entryPoints.web.address=:8000
+            - --entryPoints.traefik.address=:9000
+            - --ping=true
+            - --ping.entryPoint=traefik
+            - --providers.kubernetesingress=true
+            - --providers.kubernetesingress.ingressClass=traefik
+            # Ingress 의 ADDRESS 칸에 NLB 주소가 보이게 한다 (kubectl get ingress 로 주소를 바로 본다)
+            - --providers.kubernetesingress.ingressEndpoint.publishedService=ingress/traefik
+            - --accesslog=true
+            - --log.level=INFO
+          ports:
+            - name: web
+              containerPort: 8000
+            - name: admin
+              containerPort: 9000
+          readinessProbe:
+            httpGet: { path: /ping, port: admin }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /ping, port: admin }
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65532
+            capabilities: { drop: [ALL] }

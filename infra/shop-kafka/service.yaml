@@ -1,0 +1,20 @@
+# Headless Service. 이름 shop-kafka : compose 와 같다 (앱의 KAFKA_BOOTSTRAP_SERVERS=shop-kafka:29092)
+# 광고 주소 shop-kafka-0.shop-kafka.shop.svc.cluster.local 이 이 Service 로 풀린다
+apiVersion: v1
+kind: Service
+metadata:
+  name: shop-kafka
+  labels:
+    app.kubernetes.io/name: shop-kafka
+    app.kubernetes.io/part-of: monimo-shop-infra
+spec:
+  clusterIP: None
+  # 파드가 Ready 전이어도 이름을 풀어 준다 : 브로커가 자기 광고 주소를 찾을 수 있게
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: shop-kafka
+  ports:
+    - name: internal
+      port: 29092
+    - name: controller
+      port: 9093

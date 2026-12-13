@@ -1,0 +1,103 @@
+# EKS 쇼핑몰 (감시 대상 데모 쇼핑몰). 단계 4 : 3-apps(수집 파이프라인)가 선 뒤에 넣는다
+#   구성 : 저장소(mysql · redis · shop-kafka · 토픽 Job) + pg-stub + 앱 넷(gateway · order · payment · inventory). 전부 네임스페이스 shop
+#   ① storageClassName : `ebs-gp3-retain` (1-infra 와 같은 이유). 볼륨 mysql 5Gi · kafka 5Gi (base 값 그대로)
+#   ② nodeSelector : mysql · kafka 는 데이터 노드(EBS 가 한 AZ 에 묶여서), 나머지는 앱 노드
+#      앱 노드는 t4g.large 2대(8GiB)에 backend JVM 다섯과 같이 얹힌다 : 쇼핑몰 JVM 넷 requests 256Mi 씩 + pg-stub 256Mi = 약 1.3GiB 를 더 얹는다
+#   ③ 이미지 : ECR 주소 + 커밋 SHA 태그. 첫 태그 27c1a9c(shop #60 머지, arm64)만 2026-12-12 손으로 적었다 : 이 overlay 가 develop 에 없어 봇이 못 쓴다. 다음 머지부터는 shop CI 봇이 쓴다 (shop #62, AGENTS.md §2)
+#      그때까지 apply 하면 ImagePullBackOff 다. 손으로 바꿀 때는 PR 설명에 이유를 적는다
+#   손으로 만들 것(레포에 값 없음) : Secret shop-db · monimo-tokens (ns shop), ConfigMap shop-pg-stub-mappings (monimo-shop 레포 pg-stub/mappings). eks/README.md 「쇼핑몰 배포」
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../../../infra/shop-mysql
+- ../../../infra/shop-redis
+- ../../../infra/shop-kafka
+- ../../../infra/shop-kafka-init
+- ../../../apps/shop-pg-stub
+- ../../../apps/shop-gateway
+- ../../../apps/shop-order
+- ../../../apps/shop-payment
+- ../../../apps/shop-inventory
+images:
+- name: monimo-local.invalid/shop-gateway
+  newName: 218549829575.dkr.ecr.ap-northeast-2.amazonaws.com/monimo/shop-gateway
+  newTag: 27c1a9c76887554ea95de257e15a0d3aab8c593d
+- name: monimo-local.invalid/shop-inventory
+  newName: 218549829575.dkr.ecr.ap-northeast-2.amazonaws.com/monimo/shop-inventory
+  newTag: 27c1a9c76887554ea95de257e15a0d3aab8c593d
+- name: monimo-local.invalid/shop-order
+  newName: 218549829575.dkr.ecr.ap-northeast-2.amazonaws.com/monimo/shop-order
+  newTag: 27c1a9c76887554ea95de257e15a0d3aab8c593d
+- name: monimo-local.invalid/shop-payment
+  newName: 218549829575.dkr.ecr.ap-northeast-2.amazonaws.com/monimo/shop-payment
+  newTag: 27c1a9c76887554ea95de257e15a0d3aab8c593d
+patches:
+- patch: |-
+    - op: add
+      path: /spec/volumeClaimTemplates/0/spec/storageClassName
+      value: ebs-gp3-retain
+    - op: add
+      path: /spec/template/spec/nodeSelector
+      value: { monimo.io/workload: data }
+  target:
+    kind: StatefulSet
+    name: mysql
+- patch: |-
+    - op: add
+      path: /spec/volumeClaimTemplates/0/spec/storageClassName
+      value: ebs-gp3-retain
+    - op: add
+      path: /spec/template/spec/nodeSelector
+      value: { monimo.io/workload: data }
+  target:
+    kind: StatefulSet
+    name: shop-kafka
+- patch: |-
+    - op: add
+      path: /spec/template/spec/nodeSelector
+      value: { monimo.io/workload: app }
+  target:
+    kind: Deployment
+    name: redis
+- patch: |-
+    - op: add
+      path: /spec/template/spec/nodeSelector
+      value: { monimo.io/workload: app }
+  target:
+    kind: Deployment
+    name: pg-stub
+- patch: |-
+    - op: add
+      path: /spec/template/spec/nodeSelector
+      value: { monimo.io/workload: app }
+  target:
+    kind: Deployment
+    name: gateway
+- patch: |-
+    - op: add
+      path: /spec/template/spec/nodeSelector
+      value: { monimo.io/workload: app }
+  target:
+    kind: Deployment
+    name: order
+- patch: |-
+    - op: add
+      path: /spec/template/spec/nodeSelector
+      value: { monimo.io/workload: app }
+  target:
+    kind: Deployment
+    name: payment
+- patch: |-
+    - op: add
+      path: /spec/template/spec/nodeSelector
+      value: { monimo.io/workload: app }
+  target:
+    kind: Deployment
+    name: inventory
+- patch: |-
+    - op: add
+      path: /spec/template/spec/nodeSelector
+      value: { monimo.io/workload: app }
+  target:
+    kind: Job
+    name: shop-kafka-init

@@ -1,0 +1,73 @@
+# 쇼핑몰 MySQL 한 대. 설정은 monimo-shop docker-compose.dev.yml 의 mysql 을 옮겼다
+# Service 이름이 `mysql` 인 이유 : 쇼핑몰 이미지의 MYSQL_HOST 기본값이 mysql 이다 (Dockerfile order · inventory 단계)
+# 계정은 Secret `shop-db` (MYSQL_USER · MYSQL_PASSWORD · MYSQL_ROOT_PASSWORD). 배포 때 손으로 만든다 (레포에 값 없음)
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mysql
+  labels:
+    app.kubernetes.io/name: mysql
+    app.kubernetes.io/part-of: monimo-shop-infra
+spec:
+  serviceName: mysql
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mysql
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mysql
+        app.kubernetes.io/part-of: monimo-shop-infra
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: mysql
+          image: mysql:8.4
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: mysql
+              containerPort: 3306
+          env:
+            - name: MYSQL_DATABASE
+              value: shop
+            - name: MYSQL_USER
+              valueFrom:
+                secretKeyRef: { name: shop-db, key: MYSQL_USER }
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: shop-db, key: MYSQL_PASSWORD }
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: shop-db, key: MYSQL_ROOT_PASSWORD }
+          # compose 헬스체크(mysqladmin ping)와 같다. 첫 기동에 초기화가 길어 startup 을 넉넉히 둔다
+          startupProbe:
+            exec:
+              command: ["sh", "-c", "mysqladmin ping -h 127.0.0.1 -u\"$MYSQL_USER\" -p\"$MYSQL_PASSWORD\" --silent"]
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "mysqladmin ping -h 127.0.0.1 -u\"$MYSQL_USER\" -p\"$MYSQL_PASSWORD\" --silent"]
+            periodSeconds: 5
+            timeoutSeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 384Mi }
+            limits: { memory: 1Gi }
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/mysql
+              # 볼륨 꼭대기에는 lost+found 가 생길 수 있어(EBS ext4) 초기화가 "데이터 폴더가 비어 있지 않다" 로 멈춘다. 한 칸 아래에 둔다 (postgres 의 PGDATA 와 같은 이유)
+              subPath: mysql
+  # apiVersion · kind 를 적는다 : 안 적으면 ArgoCD 가 계속 OutOfSync 로 본다 (#20 실측)
+  volumeClaimTemplates:
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 5Gi

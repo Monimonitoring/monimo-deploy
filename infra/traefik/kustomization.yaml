@@ -1,0 +1,13 @@
+# 들어오는 문 : Traefik 한 대 + NLB (ADR #62 E · deploy docs/seungjo/9-eks-foundation)
+#   NLB 는 Service type=LoadBalancer 가 만든다 (EKS 의 기본 클라우드 컨트롤러 · NLB 주석). AWS Load Balancer Controller 는 안 깐다
+#   라우팅은 표준 Ingress 만 쓴다 (Traefik CRD 를 안 깔아도 된다). Ingress 는 overlays/eks/5-ingress 에 있다
+#   Collector gRPC 는 이 문을 안 지난다 : 쇼핑몰은 클러스터 안에서 서비스 이름으로 붙는다 (backend ADR #64)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ingress
+resources:
+  - namespace.yaml
+  - rbac.yaml
+  - deployment.yaml
+  - service.yaml
+  - ingressclass.yaml

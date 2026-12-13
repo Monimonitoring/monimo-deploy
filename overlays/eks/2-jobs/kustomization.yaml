@@ -8,3 +8,9 @@ resources:
   - ../../../infra/kafka-init
   - ../../../schema/postgres-migrate
   - ../../../schema/clickhouse-migrate
+# ClickHouse 마이그레이션 실행기 (flyway + ClickHouse 플러그인). SQL 은 아직 이미지에 굽지 않고 ConfigMap ch-migrations 로 넣는다
+# 2026-12-12 첫 시험 배포 : backend 1a1bc97 의 db/clickhouse 를 맥(arm64)에서 빌드해 손으로 올렸다. CI 가 만들게 되면 이 줄도 CI 봇이 커밋한다
+images:
+  - name: monimo-local.invalid/clickhouse-migrate
+    newName: 218549829575.dkr.ecr.ap-northeast-2.amazonaws.com/monimo/clickhouse-migrate
+    newTag: 1a1bc9744b34cb363a61019f06b6ebc39de54f2d
