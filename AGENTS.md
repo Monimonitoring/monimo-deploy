@@ -80,7 +80,7 @@
 |---|---|
 | EKS 에서 처음 해 보는 것 셋 : 기본 클라우드 컨트롤러가 NLB 를 만드는지 · 쇼핑몰 매니페스트 첫 기동(앱 노드 메모리) · Vercel 이 http NLB 로 rewrite 하는지 | 다음 띄우는 날 확인한다. NLB 가 안 서면 AWS Load Balancer Controller 를 깐다 (30분 더) · 메모리가 모자라면 앱 노드 3대 |
 | api-server 가 아직 `local` 프로필이다 (`api-server-public.yaml` 로 위험한 값만 덮었다) | 운영 프로필(backend `application-eks.yml`)이 없어 DB 주소를 local 이 채운다. SQL 값 trace 로그 같은 남은 local 기본값이 있다 |
-| clickhouse-migrate 이미지를 CI 가 안 만든다 | 맥에서 손으로 올린 `1a1bc97` 하나뿐이다. ClickHouse SQL 이 바뀌면 다시 손으로 올려야 한다 |
+| clickhouse-migrate 이미지를 CI 가 안 만든다 | 맥에서 손으로 올린 `1a1bc97` 하나뿐이다. 이미지는 Flyway 실행기만 담고 SQL 은 ConfigMap `ch-migrations` 로 넣으므로 SQL 이 바뀌어도 다시 올릴 필요는 없다. Flyway · 드라이버 버전이 바뀔 때만 손으로 올린다 |
 | **~~폴더 7개가 전부 비어 있다~~ (`#14` 로 해소 : `namespaces` · `infra` · `schema` · `apps` 가 찼다. `argocd` 는 `#20`. `charts` · `compose` 는 아직)** | 로컬 쿠버네티스에는 수집 경로가 선다. EKS 값(`overlays/eks/`)은 자리만 있다 |
 | `compose/` 단일 노드 compose 가 없다 | Phase 1a 를 한 서버에 올릴 방법이 없다 |
 | 로컬 쿠버네티스에 쇼핑몰 · 화면이 없다 (경보 앱 셋은 `#29` 로 올라갔다) | 경보 → Slack 은 우리 모듈의 JVM 메트릭으로만 봤다(`#29`). 쇼핑몰 요청으로 내는 경보(5XX 등)와 화면까지의 E2E 는 compose 로만 된다. 파드 경보의 자동 스레드 덤프는 API server 가 503 을 줬다(원인 미확인). `telemetrygen` 으로는 Service map · 파드 이름표를 못 본다 |
