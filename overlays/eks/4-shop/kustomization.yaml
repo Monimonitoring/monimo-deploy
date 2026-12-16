@@ -21,16 +21,16 @@ resources:
 images:
 - name: monimo-local.invalid/shop-gateway
   newName: 218549829575.dkr.ecr.ap-northeast-2.amazonaws.com/monimo/shop-gateway
-  newTag: 27c1a9c76887554ea95de257e15a0d3aab8c593d
+  newTag: 5a0ae5c37f0ff930e2e30460e6936ba84396554c
 - name: monimo-local.invalid/shop-inventory
   newName: 218549829575.dkr.ecr.ap-northeast-2.amazonaws.com/monimo/shop-inventory
-  newTag: 27c1a9c76887554ea95de257e15a0d3aab8c593d
+  newTag: 5a0ae5c37f0ff930e2e30460e6936ba84396554c
 - name: monimo-local.invalid/shop-order
   newName: 218549829575.dkr.ecr.ap-northeast-2.amazonaws.com/monimo/shop-order
-  newTag: 27c1a9c76887554ea95de257e15a0d3aab8c593d
+  newTag: 5a0ae5c37f0ff930e2e30460e6936ba84396554c
 - name: monimo-local.invalid/shop-payment
   newName: 218549829575.dkr.ecr.ap-northeast-2.amazonaws.com/monimo/shop-payment
-  newTag: 27c1a9c76887554ea95de257e15a0d3aab8c593d
+  newTag: 5a0ae5c37f0ff930e2e30460e6936ba84396554c
 patches:
 - patch: |-
     - op: add
