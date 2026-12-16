@@ -52,7 +52,9 @@ managedNodeGroups:
   # 온디맨드 한 대 · 한 AZ 고정 (ADR #62 ②). EBS 는 만들어진 AZ 에서만 붙으므로 AZ 가 흔들리면 디스크를 못 찾는다
   - name: data
     amiFamily: AmazonLinux2023
-    instanceType: t4g.large
+    # t4g.xlarge (CPU 4코어 · 메모리 16GB, #36). t4g.large 는 ClickHouse 몫이 약 1.3코어라 쇼핑몰 서버 7,500대까지만 버텼다
+    # 몫 : ClickHouse 2 ~ 3코어 · 8GB · Kafka 0.7코어 · 2GB · PostgreSQL 0.1코어 · 1GB (backend remeasure-plan.md 6단계)
+    instanceType: t4g.xlarge
     availabilityZones: ["ap-northeast-2a"]
     desiredCapacity: 1
     minSize: 0        # 0 까지 내려야 비용을 끌 수 있다

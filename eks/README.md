@@ -63,6 +63,7 @@ eksctl scale nodegroup --cluster monimo --name data --nodes 0 --nodes-min 0
 | EKS 컨트롤 플레인 | $0.10 | ❌ 노드 0대여도 과금 |
 | NAT 게이트웨이 1개 | $0.045 | ❌ |
 | NLB | $0.0225 + NLCU | ❌ 정지 기능 없음 |
+| `t4g.xlarge` 온디맨드 (데이터 노드, `#36`) | 약 $0.166 (`t4g.large` 의 2배로 계산, 미확인) | ✅ `--nodes 0` |
 | `t4g.large` 온디맨드 | $0.0832 | ✅ `--nodes 0` |
 | `t4g.large` Spot | $0.0136 ~ 0.0381 (실측 2026-11-14) | ✅ |
 | gp3 볼륨 | $0.0912 / GB / 월 | ❌ 볼륨을 지워야 끝난다 |
