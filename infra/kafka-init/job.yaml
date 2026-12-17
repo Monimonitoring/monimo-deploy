@@ -39,6 +39,9 @@ spec:
               done
               $T --bootstrap-server $B --create --if-not-exists --topic raw.traces  --partitions 1 --replication-factor 1 --config retention.ms=604800000
               $T --bootstrap-server $B --create --if-not-exists --topic raw.metrics --partitions 1 --replication-factor 1 --config retention.ms=604800000
-              $T --bootstrap-server $B --create --if-not-exists --topic raw.logs    --partitions 1 --replication-factor 1 --config retention.ms=604800000
+              # raw.logs 는 2 (backend #324 : Ingester 스레드 2개가 나눠 읽는다). 이미 1 로 만든 클러스터는 아래에서 늘린다 (줄이는 것은 안 된다)
+              $T --bootstrap-server $B --create --if-not-exists --topic raw.logs    --partitions 2 --replication-factor 1 --config retention.ms=604800000
+              P=$($T --bootstrap-server $B --describe --topic raw.logs | grep -c 'Partition: ')
+              [ "$P" -lt 2 ] && $T --bootstrap-server $B --alter --topic raw.logs --partitions 2
               $T --bootstrap-server $B --create --if-not-exists --topic raw.dlq     --partitions 1 --replication-factor 1 --config retention.ms=2592000000
               $T --bootstrap-server $B --list

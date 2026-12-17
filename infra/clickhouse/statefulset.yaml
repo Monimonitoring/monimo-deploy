@@ -50,6 +50,13 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/clickhouse
+            # 시스템 기록 보관 기간 (#40). config.d 의 파일 하나만 붙인다 : 폴더째 붙이면 이미지가 넣어 둔 다른 설정이 가려진다
+            - name: system-log-ttl
+              mountPath: /etc/clickhouse-server/config.d/system-log-ttl.xml
+              subPath: system-log-ttl.xml
+      volumes:
+        - name: system-log-ttl
+          configMap: { name: clickhouse-system-log-ttl }
   # apiVersion · kind 를 적는다 : 안 적으면 클러스터가 채운 값과 달라 ArgoCD 가 계속 OutOfSync 로 본다 (#20 실측)
   volumeClaimTemplates:
     - apiVersion: v1

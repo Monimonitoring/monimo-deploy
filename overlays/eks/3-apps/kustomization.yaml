@@ -8,6 +8,8 @@ kind: Kustomization
 # 이 줄은 아래 images 와 떨어뜨려 둔다 : images 는 CI 봇이 머지마다 다시 쓴다
 patches:
 - path: api-server-public.yaml
+# Ingester 두 대 · 한도 (#40, backend #326)
+- path: ingester-eks.yaml
 resources:
 - ../../../apps/collector
 - ../../../apps/ingester

@@ -1,0 +1,26 @@
+# ClickHouse 가 자기 동작을 남기는 시스템 기록(system.*_log) 의 보관 기간 (#40)
+# 기본은 지우지 않아서 계속 쌓인다. backend 재측정(#326) 중 30분에 약 100MB, 며칠 만에 6.6GB 였다
+# 지금 켜져 있는 표만 적는다 : 꺼져 있는 표(session_log 등)를 적으면 그 기록이 새로 켜진다
+# 3일 : 문제가 났을 때 돌아볼 만큼만 둔다. 설정이 바뀌면 ClickHouse 가 옛 표를 <이름>_0 으로 돌려 두고 새 표를 만든다
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: clickhouse-system-log-ttl
+data:
+  system-log-ttl.xml: |
+    <clickhouse>
+      <query_log><ttl>event_date + INTERVAL 3 DAY DELETE</ttl></query_log>
+      <query_views_log><ttl>event_date + INTERVAL 3 DAY DELETE</ttl></query_views_log>
+      <part_log><ttl>event_date + INTERVAL 3 DAY DELETE</ttl></part_log>
+      <trace_log><ttl>event_date + INTERVAL 3 DAY DELETE</ttl></trace_log>
+      <text_log><ttl>event_date + INTERVAL 3 DAY DELETE</ttl></text_log>
+      <metric_log><ttl>event_date + INTERVAL 3 DAY DELETE</ttl></metric_log>
+      <asynchronous_metric_log><ttl>event_date + INTERVAL 3 DAY DELETE</ttl></asynchronous_metric_log>
+      <processors_profile_log><ttl>event_date + INTERVAL 3 DAY DELETE</ttl></processors_profile_log>
+      <!-- opentelemetry_span_log 는 이미지 기본 설정에 engine 이 있어 ttl 칸을 못 쓴다 (쓰면 기동 실패). engine 을 같은 모양에 TTL 만 붙여 덮는다 -->
+      <opentelemetry_span_log><engine>engine MergeTree partition by toYYYYMM(finish_date) order by (finish_date, finish_time_us) ttl finish_date + INTERVAL 3 DAY DELETE</engine></opentelemetry_span_log>
+      <error_log><ttl>event_date + INTERVAL 3 DAY DELETE</ttl></error_log>
+      <query_metric_log><ttl>event_date + INTERVAL 3 DAY DELETE</ttl></query_metric_log>
+      <asynchronous_insert_log><ttl>event_date + INTERVAL 3 DAY DELETE</ttl></asynchronous_insert_log>
+      <background_schedule_pool_log><ttl>event_date + INTERVAL 3 DAY DELETE</ttl></background_schedule_pool_log>
+    </clickhouse>
