@@ -1,0 +1,30 @@
+# Ingester 를 EKS 에서 두 대로 · 한도를 걸어 띄운다 (#40). 값은 backend 재측정 6단계(#326, remeasure-plan.md)
+#   - 2대 : 쇼핑몰 서버 10,000대에서 1대는 한계라 운영 상한(60 ~ 70%)을 넘는다. 1대가 죽어도 남은 1대가 혼자 버텼다
+#   - CPU : 한도 1.5코어로 쟀다. 요청은 1코어 : 앱 노드 두 대(파드 몫 약 1.9코어씩)에 쇼핑몰 파드 요청(합 약 0.7코어)과 같이 올라가야 한다
+#   - 메모리 4Gi · 힙은 그 75% : 측정 그대로. 쇼핑몰 서버 20,000대에서 최대 약 3.7GB 를 썼다
+#   - 두 대를 다른 노드에 : 노드 하나가 회수(Spot)되어도 한 대는 남는다. 노드가 하나뿐이면 같은 노드에라도 띄운다
+#   - 종료 유예 60초 : 처리 중인 묶음을 넣고 Kafka 에 「빠진다」고 알린 뒤 나간다. 그러면 남은 Ingester 가 기다림 없이 바로 넘겨받는다
+#     (갑자기 죽으면 session.timeout.ms 10초 동안 멈춘다, backend #326)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ingester
+spec:
+  replicas: 2
+  template:
+    spec:
+      terminationGracePeriodSeconds: 60
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: { app.kubernetes.io/name: ingester }
+      containers:
+        - name: ingester
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: -XX:MaxRAMPercentage=75
+          resources:
+            requests: { cpu: 1000m, memory: 4Gi }
+            limits: { cpu: 1500m, memory: 4Gi }

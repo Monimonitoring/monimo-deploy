@@ -4,3 +4,4 @@ namespace: data
 resources:
   - statefulset.yaml
   - service.yaml
+  - configmap-system-log-ttl.yaml
