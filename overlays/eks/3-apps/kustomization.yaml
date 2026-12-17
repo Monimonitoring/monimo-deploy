@@ -10,6 +10,12 @@ kind: Kustomization
 patches:
 - path: api-server-public.yaml
 - path: ingester-eks.yaml
+# APM 앱 다섯은 앱 노드에만 (#42). 안 적으면 데이터 노드에도 떠서 ClickHouse · Kafka 몫(backend #326)을 뺏는다
+- target: { kind: Deployment, labelSelector: app.kubernetes.io/part-of=monimo-apm }
+  patch: |-
+    - op: add
+      path: /spec/template/spec/nodeSelector
+      value: { monimo.io/workload: app }
 resources:
 - ../../../apps/collector
 - ../../../apps/ingester
