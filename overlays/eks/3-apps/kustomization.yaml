@@ -7,15 +7,17 @@ kind: Kustomization
 # 바깥(NLB · Vercel)에 열기 전 api-server 의 local 기본값을 덮는다 (api-server-public.yaml 머리 주석)
 # 이 줄은 아래 images 와 떨어뜨려 둔다 : images 는 CI 봇이 머지마다 다시 쓴다
 # Ingester 두 대 · 한도 (#40, backend #326)
+# APM 앱 다섯은 앱 노드에만 (#42). 안 적으면 데이터 노드에도 떠서 ClickHouse · Kafka 몫(backend #326)을 뺏는다
 patches:
 - path: api-server-public.yaml
 - path: ingester-eks.yaml
-# APM 앱 다섯은 앱 노드에만 (#42). 안 적으면 데이터 노드에도 떠서 ClickHouse · Kafka 몫(backend #326)을 뺏는다
-- target: { kind: Deployment, labelSelector: app.kubernetes.io/part-of=monimo-apm }
-  patch: |-
+- patch: |-
     - op: add
       path: /spec/template/spec/nodeSelector
       value: { monimo.io/workload: app }
+  target:
+    kind: Deployment
+    labelSelector: app.kubernetes.io/part-of=monimo-apm
 resources:
 - ../../../apps/collector
 - ../../../apps/ingester
@@ -25,16 +27,16 @@ resources:
 images:
 - name: monimo-local.invalid/api-server
   newName: 218549829575.dkr.ecr.ap-northeast-2.amazonaws.com/monimo/api-server
-  newTag: 3c3d3643021be7df42af1ff3d803e1951db5fc89
+  newTag: 42370367192cdaf77eed974e6e82fbc0e23e195f
 - name: monimo-local.invalid/collector
   newName: 218549829575.dkr.ecr.ap-northeast-2.amazonaws.com/monimo/collector
-  newTag: 3c3d3643021be7df42af1ff3d803e1951db5fc89
+  newTag: 42370367192cdaf77eed974e6e82fbc0e23e195f
 - name: monimo-local.invalid/detector
   newName: 218549829575.dkr.ecr.ap-northeast-2.amazonaws.com/monimo/detector
-  newTag: 3c3d3643021be7df42af1ff3d803e1951db5fc89
+  newTag: 42370367192cdaf77eed974e6e82fbc0e23e195f
 - name: monimo-local.invalid/ingester
   newName: 218549829575.dkr.ecr.ap-northeast-2.amazonaws.com/monimo/ingester
-  newTag: 3c3d3643021be7df42af1ff3d803e1951db5fc89
+  newTag: 42370367192cdaf77eed974e6e82fbc0e23e195f
 - name: monimo-local.invalid/notifier
   newName: 218549829575.dkr.ecr.ap-northeast-2.amazonaws.com/monimo/notifier
-  newTag: 3c3d3643021be7df42af1ff3d803e1951db5fc89
+  newTag: 42370367192cdaf77eed974e6e82fbc0e23e195f
