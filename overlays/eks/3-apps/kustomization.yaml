@@ -27,16 +27,16 @@ resources:
 images:
 - name: monimo-local.invalid/api-server
   newName: 218549829575.dkr.ecr.ap-northeast-2.amazonaws.com/monimo/api-server
-  newTag: 42370367192cdaf77eed974e6e82fbc0e23e195f
+  newTag: 51703d8bd8ef1ad0fab650b1bc68704e7ad3cc8e
 - name: monimo-local.invalid/collector
   newName: 218549829575.dkr.ecr.ap-northeast-2.amazonaws.com/monimo/collector
-  newTag: 42370367192cdaf77eed974e6e82fbc0e23e195f
+  newTag: 51703d8bd8ef1ad0fab650b1bc68704e7ad3cc8e
 - name: monimo-local.invalid/detector
   newName: 218549829575.dkr.ecr.ap-northeast-2.amazonaws.com/monimo/detector
-  newTag: 42370367192cdaf77eed974e6e82fbc0e23e195f
+  newTag: 51703d8bd8ef1ad0fab650b1bc68704e7ad3cc8e
 - name: monimo-local.invalid/ingester
   newName: 218549829575.dkr.ecr.ap-northeast-2.amazonaws.com/monimo/ingester
-  newTag: 42370367192cdaf77eed974e6e82fbc0e23e195f
+  newTag: 51703d8bd8ef1ad0fab650b1bc68704e7ad3cc8e
 - name: monimo-local.invalid/notifier
   newName: 218549829575.dkr.ecr.ap-northeast-2.amazonaws.com/monimo/notifier
-  newTag: 42370367192cdaf77eed974e6e82fbc0e23e195f
+  newTag: 51703d8bd8ef1ad0fab650b1bc68704e7ad3cc8e
